@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { randomUUID } from "node:crypto";
 import type { ResponseInput, ResponseOutputItem } from "openai/resources/responses/responses";
-import { renderUserInput, truncatedArgumentsError, type ModelMessage, type ModelToolCall, type NativeCompactRequest, type ProviderAdapter,
+import { isEmptyToolArguments, renderUserInput, truncatedArgumentsError, type ModelMessage, type ModelToolCall, type NativeCompactRequest, type ProviderAdapter,
   type ResolvedModelConfig, type ProviderTurn } from "./types.js";
 import { nativeToolContent, nativeUserContent, OPENAI_IMAGE_DETAIL } from "./content.js";
 import { MAX_TIMER_MS, ProviderError, withProviderAbort } from "./client.js";
@@ -52,7 +52,8 @@ function completedTurn(output: readonly ResponseOutputItem[], usage: unknown, tr
       seen.add(item.call_id);
       let args: unknown;
       let argumentError: string | undefined;
-      try { args = JSON.parse(item.arguments); }
+      if (!truncated && isEmptyToolArguments(item.arguments)) args = {};
+      else try { args = JSON.parse(item.arguments); }
       catch { argumentError = truncated ? truncatedArgumentsError(item.name) : `tool ${item.name} arguments are invalid JSON`; }
       if (!argumentError && (!args || typeof args !== "object" || Array.isArray(args))) argumentError = `tool ${item.name} arguments must be an object`;
       calls.push({ id: item.call_id, name: item.name, arguments: argumentError ? {} : args as Record<string, unknown>,

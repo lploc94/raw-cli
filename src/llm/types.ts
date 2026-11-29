@@ -163,6 +163,14 @@ export function truncatedArgumentsError(name: string): string {
   return `tool ${name} arguments were cut off at the output token limit; call it again with smaller arguments, for example by splitting large content across several calls`;
 }
 
+/**
+ * A tool call's argument string that holds only whitespace means no arguments, as the Anthropic SDKs read an empty buffer.
+ * Some proxies stream `partial_json: ""` or `arguments: ""` for a tool without parameters. Anything not a string is not empty.
+ */
+export function isEmptyToolArguments(raw: unknown): boolean {
+  return typeof raw === "string" && raw.trim() === "";
+}
+
 /** A provider-native compaction request (docs/compaction-v2-design.md §6.9.1): `messages` are summarized, nothing is answered. */
 export interface NativeCompactRequest {
   system: string;
