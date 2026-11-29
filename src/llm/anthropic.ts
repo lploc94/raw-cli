@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { MessageParam, Tool } from "@anthropic-ai/sdk/resources/messages";
 import { effectiveOutputTokens } from "./output.js";
-import { isNativeCompaction, renderUserInput, truncatedArgumentsError, type ModelMessage, type NativeCompactRequest, type ProviderAdapter,
+import { isEmptyToolArguments, isNativeCompaction, renderUserInput, truncatedArgumentsError, type ModelMessage, type NativeCompactRequest, type ProviderAdapter,
   type ResolvedModelConfig, type ProviderRequest, type ProviderTurn, type ModelToolCall, type ReplayedBlock } from "./types.js";
 import { nativeToolContent, nativeUserContent } from "./content.js";
 import { MAX_TIMER_MS, ProviderError, withProviderAbort } from "./client.js";
@@ -250,7 +250,8 @@ export function createAnthropicProvider(modelConfig: Readonly<ResolvedModelConfi
         const orderedBlocks = [...blocks].sort(([a], [b]) => a - b)
           .filter(([, block]) => !(truncated && block.type === "thinking" && !block.signature));
         const opaque = orderedBlocks.map(([index, block]) => {
-          if (block.type === "tool_use" && toolJson.has(index)) {
+          if (block.type === "tool_use" && toolJson.has(index) && !truncated && isEmptyToolArguments(toolJson.get(index))) block.input = {};
+          else if (block.type === "tool_use" && toolJson.has(index)) {
             try { block.input = JSON.parse(toolJson.get(index)!); }
             catch { argumentErrors.set(index, truncated ? truncatedArgumentsError(String(block.name)) : "Anthropic tool arguments are invalid JSON"); block.input = {}; }
             if (!argumentErrors.has(index) && (!block.input || typeof block.input !== "object" || Array.isArray(block.input))) {

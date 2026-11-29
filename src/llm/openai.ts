@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { randomUUID } from "node:crypto";
 import type { ChatCompletionContentPart, ChatCompletionMessageParam, ChatCompletionTool } from "openai/resources/chat/completions";
-import { renderUserInput, truncatedArgumentsError, type ProviderAdapter, type ResolvedModelConfig, type ProviderRequest, type ProviderTurn, type ModelToolCall } from "./types.js";
+import { isEmptyToolArguments, renderUserInput, truncatedArgumentsError, type ProviderAdapter, type ResolvedModelConfig, type ProviderRequest, type ProviderTurn, type ModelToolCall } from "./types.js";
 import { nativeToolContent, nativeUserContent, OPENAI_IMAGE_DETAIL } from "./content.js";
 import { MAX_TIMER_MS, ProviderError, withProviderAbort } from "./client.js";
 import { cacheSettings } from "./cache.js";
@@ -159,7 +159,8 @@ export function createOpenAiProvider(modelConfig: Readonly<ResolvedModelConfig>)
           }
           let args: unknown;
           let argumentError: string | undefined;
-          try { args = JSON.parse(call.arguments); }
+          if (!truncated && isEmptyToolArguments(call.arguments)) args = {};
+          else try { args = JSON.parse(call.arguments); }
           catch { argumentError = truncated ? truncatedArgumentsError(call.name) : `tool ${call.name} arguments are invalid JSON`; }
           if (!argumentError && (!args || typeof args !== "object" || Array.isArray(args))) argumentError = `tool ${call.name} arguments must be an object`;
           toolCalls.push({ id, name: call.name, arguments: argumentError ? {} : args as Record<string, unknown>,
