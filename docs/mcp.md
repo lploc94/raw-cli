@@ -28,6 +28,21 @@ declare `mcp.servers.search` in that file and add `mcp/search/web_search` to
 the agent's ordered `tools.use` list. The recipient must provide the server
 command or URL and any credentials it requires.
 
+## Example: Floo (remote)
+
+Floo - build and run production web apps with your agent: hosting, Postgres, auth, scheduled jobs and storage, managed through MCP. Floo's MCP server is a remote Streamable HTTP server, so it is declared the same way as the `vision` server above, with a `url` and `headers`. Add a `floo` entry to `mcp.servers` and select the Floo tools the agent should use in its ordered `tools.use` list:
+
+```json
+{
+  "agents": {"research": {"model":"local", "tools":{"use":["builtin/read_file","mcp/floo/list_orgs","mcp/floo/list_apps","mcp/floo/create_app","mcp/floo/plan_deploy","mcp/floo/get_logs"]}}},
+  "mcp":{"servers":{
+    "floo":{"transport":"streamable-http","url":"https://api.getfloo.com/mcp","headers":{"Authorization":"Bearer REPLACE_WITH_FLOO_KEY"}}
+  }}
+}
+```
+
+Header values are literal, so replace `REPLACE_WITH_FLOO_KEY` in your private config with your Floo API key (the value you would store in the `FLOO_KEY` environment variable); do not commit that value. Floo also supports OAuth sign-in where a client offers it. See https://getfloo.com/docs/guides/mcp for the full tool list.
+
 ## Display hints
 
 Each selected MCP tool gets [display hints](tools.md#display-hints) from the server's tool listing: the title from `annotations.title` (or the tool's own `title`), the kind `read` when `annotations.readOnlyHint` is true, otherwise `fetch` when `annotations.openWorldHint` is true, otherwise `other`. Config can override any field per original tool name with `display` on the server; each override field replaces the annotation's:
